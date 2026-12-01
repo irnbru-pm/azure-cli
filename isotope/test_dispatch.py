@@ -51,7 +51,8 @@ def check(worker, args, requests, success, expected):
         print(worker.parent.parent.parent.name, *args, 'OK', flush=True)
 
 
-check(azure, ['version'], [], True, '2.93.0')
+inputs = json.loads(Path(__file__).with_name('inputs.json').read_text())
+check(azure, ['version'], [], True, inputs['az']['version'])
 check(azure, ['group', 'list', '--help'], [], True, '--subscription')
 check(azure, ['login', '--use-device-code'], [('use', 'AzureCloud', deny)], False, 'fixture approval denied')
 
