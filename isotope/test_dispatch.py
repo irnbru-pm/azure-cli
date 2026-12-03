@@ -14,8 +14,14 @@ token = "synthetic-access-token"
 session = json.dumps({"access_token": token})
 
 
-def check(worker, args, requests, success, expected):
+def check(worker, args, requests, success, expected, inaccessible_indexes=False):
     with tempfile.TemporaryDirectory() as home, tempfile.TemporaryFile() as log:
+        if inaccessible_indexes:
+            config = Path(home) / '.azure-irnbru'
+            config.mkdir()
+            # A directory in each cache slot makes any attempt to open it as JSON fail.
+            for name in ('commandIndex', 'extensionIndex', 'helpIndex', 'extensionHelpIndex'):
+                (config / (name + '.json')).mkdir()
         reader, writer = socket.socketpair()
         with reader, writer:
             reader.settimeout(60)
@@ -52,8 +58,8 @@ def check(worker, args, requests, success, expected):
 
 
 inputs = json.loads(Path(__file__).with_name('inputs.json').read_text())
-check(azure, ['version'], [], True, inputs['az']['version'])
-check(azure, ['group', 'list', '--help'], [], True, '--subscription')
+check(azure, ['version'], [], True, inputs['az']['version'], inaccessible_indexes=True)
+check(azure, ['group', 'list', '--help'], [], True, '--subscription', inaccessible_indexes=True)
 check(azure, ['login', '--use-device-code'], [('use', 'AzureCloud', deny)], False, 'fixture approval denied')
 
 check(azure, ['account', 'clear'], [('use', 'AzureCloud', dict(ok=True, value=session)),
